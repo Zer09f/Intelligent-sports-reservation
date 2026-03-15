@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gymsys.system.mapper.GymReviewMapper">
+    
+    <resultMap type="com.gymsys.system.domain.GymReview" id="GymReviewResult">
+        <result property="reviewId"     column="review_id"      />
+        <result property="bookingId"    column="booking_id"     />
+        <result property="venueId"      column="venue_id"       />
+        <result property="userId"       column="user_id"        />
+        <result property="rating"       column="rating"         />
+        <result property="comment"      column="comment"        />
+        <result property="images"       column="images"         />
+        <result property="reply"        column="reply"          />
+        <result property="replyTime"    column="reply_time"     />
+        <result property="status"       column="status"         />
+        <result property="createTime"   column="create_time"    />
+        <result property="venueName"    column="venue_name"     />
+        <result property="courtName"    column="court_name"     />
+        <result property="userName"     column="user_name"      />
+        <result property="nickName"     column="nick_name"      />
+        <result property="bookingNo"    column="booking_no"     />
+        <result property="courtId"      column="court_id"       />
+    </resultMap>
+
+    <sql id="selectGymReviewVo">
+        select review_id, booking_id, venue_id, user_id, rating, comment, images, reply, reply_time, status, create_time from gym_review
+    </sql>
+
+    <select id="selectReviewList" parameterType="GymReview" resultMap="GymReviewResult">
+        select r.review_id, r.booking_id, r.venue_id, r.user_id, r.rating, r.comment, r.images, r.reply, r.reply_time, r.status, r.create_time,
+               v.venue_name,
+               c.court_name,
+               c.court_id,
+               b.booking_no,
+               u.user_name, u.nick_name
+        from gym_review r
+        left join gym_venue v on r.venue_id = v.venue_id
+        left join gym_booking b on r.booking_id = b.booking_id
+        left join gym_court c on b.court_id = c.court_id
+        left join sys_user u on r.user_id = u.user_id
+        <where>
+            <if test="venueId != null"> and r.venue_id = #{venueId} </if>
+            <if test="userId != null"> and r.user_id = #{userId} </if>
+            <if test="rating != null"> and r.rating = #{rating} </if>
+            <if test="status != null and status != ''"> and r.status = #{status} </if>
+            <if test="venueName != null and venueName != ''"> and v.venue_name like concat('%', #{venueName}, '%') </if>
+            <if test="nickName != null and nickName != ''"> and u.nick_name like concat('%', #{nickName}, '%') </if>
+        </where>
+        order by r.create_time desc
+    </select>
+    
+    <select id="selectReviewById" parameterType="Long" resultMap="GymReviewResult">
+        <include refid="selectGymReviewVo"/>
+        where review_id = #{reviewId}
+    </select>
+
+    <select id="checkReviewExists" resultType="int">
+        select count(1) from gym_review where booking_id = #{bookingId} and user_id = #{userId}
+    </select>
+
+    <insert id="insertReview" parameterType="GymReview" useGeneratedKeys="true" keyProperty="reviewId">
+        insert into gym_review
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bookingId != null">booking_id,</if>
+            <if test="venueId != null">venue_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="rating != null">rating,</if>
+            <if test="comment != null">comment,</if>
+            <if test="images != null">images,</if>
+            <if test="reply != null">reply,</if>
+            <if test="replyTime != null">reply_time,</if>
+            <if test="status != null">status,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bookingId != null">#{bookingId},</if>
+            <if test="venueId != null">#{venueId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="rating != null">#{rating},</if>
+            <if test="comment != null">#{comment},</if>
+            <if test="images != null">#{images},</if>
+            <if test="reply != null">#{reply},</if>
+            <if test="replyTime != null">#{replyTime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateReview" parameterType="GymReview">
+        update gym_review
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="bookingId != null">booking_id = #{bookingId},</if>
+            <if test="venueId != null">venue_id = #{venueId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="rating != null">rating = #{rating},</if>
+            <if test="comment != null">comment = #{comment},</if>
+            <if test="images != null">images = #{images},</if>
+            <if test="reply != null">reply = #{reply},</if>
+            <if test="replyTime != null">reply_time = #{replyTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where review_id = #{reviewId}
+    </update>
+
+    <delete id="deleteReviewByIds" parameterType="String">
+        delete from gym_review where review_id in 
+        <foreach item="reviewId" collection="array" open="(" separator="," close=")">
+            #{reviewId}
+        </foreach>
+    </delete>
+</mapper>

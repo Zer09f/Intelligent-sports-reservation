@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gymsys.system.mapper.GymFavoriteMapper">
+    
+    <resultMap type="GymFavorite" id="GymFavoriteResult">
+        <result property="favoriteId"    column="favorite_id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="venueId"    column="venue_id"    />
+        <result property="createTime"    column="create_time"    />
+    </resultMap>
+
+    <sql id="selectGymFavoriteVo">
+        select favorite_id, user_id, venue_id, create_time from gym_favorite
+    </sql>
+
+    <!-- 带场馆信息的查询，用于前端列表展示 -->
+    <resultMap type="GymFavorite" id="GymFavoriteWithVenueResult" extends="GymFavoriteResult">
+        <result property="params.venueName"    column="venue_name"    />
+        <result property="params.address"    column="address"    />
+        <result property="params.minPrice"    column="min_price"    />
+    </resultMap>
+
+    <select id="selectGymFavoriteList" parameterType="GymFavorite" resultMap="GymFavoriteWithVenueResult">
+        select f.favorite_id, f.user_id, f.venue_id, f.create_time, 
+               v.venue_name, v.address,
+               (select min(price_default) from gym_court c where c.venue_id = v.venue_id and c.del_flag = '0') as min_price
+        from gym_favorite f
+        left join gym_venue v on f.venue_id = v.venue_id
+        <where>  
+            <if test="userId != null "> and f.user_id = #{userId}</if>
+            <if test="venueId != null "> and f.venue_id = #{venueId}</if>
+        </where>
+        order by f.create_time desc
+    </select>
+    
+    <select id="selectGymFavoriteByFavoriteId" parameterType="Long" resultMap="GymFavoriteResult">
+        <include refid="selectGymFavoriteVo"/>
+        where favorite_id = #{favoriteId}
+    </select>
+
+    <select id="checkUserFavorite" parameterType="GymFavorite" resultMap="GymFavoriteResult">
+        <include refid="selectGymFavoriteVo"/>
+        where user_id = #{userId} and venue_id = #{venueId} limit 1
+    </select>
+        
+    <insert id="insertGymFavorite" parameterType="GymFavorite" useGeneratedKeys="true" keyProperty="favoriteId">
+        insert into gym_favorite
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="venueId != null">venue_id,</if>
+            <if test="createTime != null">create_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="venueId != null">#{venueId},</if>
+            <if test="createTime != null">#{createTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateGymFavorite" parameterType="GymFavorite">
+        update gym_favorite
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="venueId != null">venue_id = #{venueId},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+        </trim>
+        where favorite_id = #{favoriteId}
+    </update>
+
+    <delete id="deleteGymFavoriteByFavoriteId" parameterType="Long">
+        delete from gym_favorite where favorite_id = #{favoriteId}
+    </delete>
+
+    <delete id="deleteGymFavoriteByUserAndVenue" parameterType="GymFavorite">
+        delete from gym_favorite where user_id = #{userId} and venue_id = #{venueId}
+    </delete>
+
+    <delete id="deleteGymFavoriteByFavoriteIds" parameterType="String">
+        delete from gym_favorite where favorite_id in 
+        <foreach item="favoriteId" collection="array" open="(" separator="," close=")">
+            #{favoriteId}
+        </foreach>
+    </delete>
+</mapper>

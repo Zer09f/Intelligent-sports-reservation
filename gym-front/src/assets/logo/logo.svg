@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  
+  <g fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round">
+    <!-- Barbell left -->
+    <path d="M 120 180 L 120 332" />
+    <path d="M 170 140 L 170 372" />
+    
+    <!-- Barbell bar -->
+    <path d="M 170 256 L 342 256" />
+    
+    <!-- Barbell right -->
+    <path d="M 342 140 L 342 372" />
+    <path d="M 392 180 L 392 332" />
+  </g>
+</svg>

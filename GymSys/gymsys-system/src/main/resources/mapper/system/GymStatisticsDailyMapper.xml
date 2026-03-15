@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gymsys.system.mapper.GymStatisticsDailyMapper">
+
+    <resultMap type="com.gymsys.system.domain.GymStatisticsDaily" id="GymStatDetailResult">
+        <id     property="statId"       column="stat_id"        />
+        <result property="statDate"     column="stat_date"      />
+        <result property="totalRevenue" column="total_revenue"  />
+        <result property="totalOrders"  column="total_orders"   />
+        <result property="validOrders"  column="valid_orders"   />
+        <result property="cancelOrders" column="cancel_orders"  />
+        <result property="newUsers"     column="new_users"      />
+        <result property="activeUsers"  column="active_users"   />
+        <result property="topVenueId"   column="top_venue_id"   />
+        <result property="createTime"   column="create_time"    />
+        <result property="topVenueName" column="top_venue_name" />
+    </resultMap>
+
+    <!-- 统计列表（关联最热场馆名称） -->
+    <select id="selectStatisticsWithVenueName" parameterType="com.gymsys.system.domain.GymStatisticsDaily" resultMap="GymStatDetailResult">
+        select s.stat_id, s.stat_date, s.total_revenue, s.total_orders,
+               s.valid_orders, s.cancel_orders, s.new_users, s.active_users,
+               s.top_venue_id, s.create_time,
+               v.venue_name as top_venue_name
+        from gym_statistics_daily s
+        left join gym_venue v on s.top_venue_id = v.venue_id
+        <where>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                AND s.stat_date &gt;= #{params.beginTime}
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                AND s.stat_date &lt;= #{params.endTime}
+            </if>
+        </where>
+        order by s.stat_date asc
+    </select>
+
+    <!-- 查询全部统计（按日期升序） -->
+    <select id="selectStatisticsList" resultMap="GymStatDetailResult">
+        select s.stat_id, s.stat_date, s.total_revenue, s.total_orders,
+               s.valid_orders, s.cancel_orders, s.new_users, s.active_users,
+               s.top_venue_id, s.create_time,
+               v.venue_name as top_venue_name
+        from gym_statistics_daily s
+        left join gym_venue v on s.top_venue_id = v.venue_id
+        order by s.stat_date asc
+    </select>
+
+    <!-- ===== 以下为仪表盘实时统计查询（直接查业务表） ===== -->
+
+    <!-- 总场馆数（正常状态、未删除） -->
+    <select id="countTotalVenues" resultType="int">
+        select count(1) from gym_venue where del_flag = '0' and status = '0'
+    </select>
+
+    <!-- 今日预约数（支付即可算预约） -->
+    <select id="countTodayBookings" resultType="int">
+        select count(1) from gym_booking where date(create_time) = curdate() and status in (1, 2)
+    </select>
+
+    <!-- 今日收入（仅统计已核销） -->
+    <select id="sumTodayRevenue" resultType="map">
+        select ifnull(sum(amount), 0) as todayRevenue
+        from gym_booking
+        where date(check_in_time) = curdate() and status = 2
+    </select>
+
+    <!-- 总用户数（仅统计 role_id=100 的普通用户） -->
+    <select id="countTotalUsers" resultType="int">
+        select count(1) from sys_user u
+        inner join sys_user_role ur on u.user_id = ur.user_id
+        where u.del_flag = '0' and u.status = '0' and ur.role_id = 100
+    </select>
+
+    <!-- 场馆预约排行（前5，近30天，仅统计已核销） -->
+    <select id="selectVenueRanking" resultType="map">
+        select v.venue_name as venueName, count(b.booking_id) as bookingCount
+        from gym_booking b
+        left join gym_venue v on b.venue_id = v.venue_id
+        where b.check_in_time &gt;= date_sub(curdate(), interval 30 day)
+          and b.status = 2
+          and v.venue_name is not null
+        group by v.venue_id, v.venue_name
+        order by bookingCount desc
+        limit 5
+    </select>
+
+    <!-- 近7天按日期+场馆维度统计（预约数、收入，仅统计已核销） -->
+    <select id="selectDailyStatsByVenue" resultType="map">
+        select date_format(b.check_in_time, '%Y-%m-%d') as statisticsDate,
+               v.venue_name as venueName,
+               count(b.booking_id) as bookingCount,
+               ifnull(sum(case when b.status = 2 then b.amount else 0 end), 0) as revenue
+        from gym_booking b
+        left join gym_venue v on b.venue_id = v.venue_id
+        where b.check_in_time &gt;= date_sub(curdate(), interval 7 day)
+          and b.status = 2
+        group by statisticsDate, v.venue_id, v.venue_name
+        order by statisticsDate desc, bookingCount desc
+    </select>
+
+    <!-- 各场馆总收入（仅统计已核销，含无收入场馆） -->
+    <select id="selectVenueRevenue" resultType="map">
+        select v.venue_name as venueName,
+               ifnull(sum(b.amount), 0) as totalRevenue
+        from gym_venue v
+        left join gym_booking b on v.venue_id = b.venue_id and b.status = 2
+        where v.del_flag = '0' and v.status = '0'
+        group by v.venue_id, v.venue_name
+        order by totalRevenue desc
+    </select>
+
+</mapper>

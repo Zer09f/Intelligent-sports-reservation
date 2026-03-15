@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gymsys.system.mapper.GymCourtMapper">
+
+    <resultMap type="com.gymsys.system.domain.GymCourt" id="GymCourtDetailResult">
+        <id     property="courtId"       column="court_id"        />
+        <result property="venueId"       column="venue_id"        />
+        <result property="sportTypeId"   column="sport_type_id"   />
+        <result property="courtName"     column="court_name"      />
+        <result property="courtNumber"   column="court_number"    />
+        <result property="priceDefault"  column="price_default"   />
+        <result property="status"        column="status"          />
+        <result property="sortOrder"     column="sort_order"      />
+        <result property="delFlag"       column="del_flag"        />
+        <result property="createBy"      column="create_by"       />
+        <result property="createTime"    column="create_time"     />
+        <result property="venueName"     column="venue_name"      />
+        <result property="sportTypeName" column="sport_type_name" />
+    </resultMap>
+
+    <sql id="selectCourtWithDetail">
+        select c.court_id, c.venue_id, c.sport_type_id, c.court_name, c.court_number,
+               c.price_default, c.status, c.sort_order, c.del_flag, c.create_by, c.create_time,
+               v.venue_name,
+               st.type_name as sport_type_name
+        from gym_court c
+        left join gym_venue v on c.venue_id = v.venue_id
+        left join gym_sport_type st on c.sport_type_id = st.sport_type_id
+    </sql>
+
+    <!-- 场地列表（含关联信息） -->
+    <select id="selectCourtListWithDetail" parameterType="com.gymsys.system.domain.GymCourt" resultMap="GymCourtDetailResult">
+        <include refid="selectCourtWithDetail"/>
+        where c.del_flag = '0'
+        <if test="venueId != null">
+            AND c.venue_id = #{venueId}
+        </if>
+        <if test="sportTypeId != null">
+            AND c.sport_type_id = #{sportTypeId}
+        </if>
+        <if test="status != null and status != ''">
+            AND c.status = #{status}
+        </if>
+        order by c.sort_order asc
+    </select>
+
+    <!-- 按场馆查询场地（含关联信息） -->
+    <select id="selectCourtDetailByVenueId" parameterType="Long" resultMap="GymCourtDetailResult">
+        <include refid="selectCourtWithDetail"/>
+        where c.venue_id = #{venueId} and c.del_flag = '0'
+        order by c.sort_order asc
+    </select>
+
+    <!-- 根据场地ID查询 -->
+    <select id="selectCourtById" parameterType="Long" resultMap="GymCourtDetailResult">
+        <include refid="selectCourtWithDetail"/>
+        where c.court_id = #{courtId}
+    </select>
+
+    <insert id="insertCourt" parameterType="com.gymsys.system.domain.GymCourt" useGeneratedKeys="true" keyProperty="courtId">
+        insert into gym_court
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            venue_id,
+            <if test="sportTypeId != null">sport_type_id,</if>
+            court_name, court_number,
+            price_default, status, sort_order, del_flag, create_by, create_time,
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            #{venueId},
+            <if test="sportTypeId != null">#{sportTypeId},</if>
+            #{courtName}, #{courtNumber},
+            #{priceDefault}, #{status}, #{sortOrder}, '0', #{createBy}, sysdate(),
+        </trim>
+    </insert>
+
+    <!-- 修改场地 -->
+    <update id="updateCourt" parameterType="com.gymsys.system.domain.GymCourt">
+        update gym_court
+        <set>
+            <if test="courtName != null and courtName != ''">court_name = #{courtName},</if>
+            <if test="courtNumber != null">court_number = #{courtNumber},</if>
+            <if test="sportTypeId != null">sport_type_id = #{sportTypeId},</if>
+            <if test="priceDefault != null">price_default = #{priceDefault},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            update_time = sysdate()
+        </set>
+        where court_id = #{courtId}
+    </update>
+
+    <!-- 批量逻辑删除场地 -->
+    <update id="deleteCourtByIds">
+        update gym_court set del_flag = '2' where court_id in
+        <foreach item="courtId" collection="courtIds" open="(" separator="," close=")">
+            #{courtId}
+        </foreach>
+    </update>
+
+</mapper>

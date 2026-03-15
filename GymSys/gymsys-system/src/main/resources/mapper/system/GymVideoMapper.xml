@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gymsys.system.mapper.GymVideoMapper">
+    
+    <resultMap type="GymVideo" id="GymVideoResult">
+        <result property="videoId"    column="video_id"    />
+        <result property="title"    column="title"    />
+        <result property="description"    column="description"    />
+        <result property="category"    column="category"    />
+        <result property="videoUrl"    column="video_url"    />
+        <result property="coverUrl"    column="cover_url"    />
+        <result property="duration"    column="duration"    />
+        <result property="authorId"    column="author_id"    />
+        <result property="authorName"    column="author_name"    />
+        <result property="views"    column="views"    />
+        <result property="status"    column="status"    />
+        <result property="rejectReason"    column="reject_reason"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectVideoVo">
+        select v.video_id, v.title, v.description, v.category, v.video_url, v.cover_url, v.duration, v.author_id, u.nick_name as author_name, v.views, v.status, v.reject_reason, v.create_by, v.create_time, v.update_by, v.update_time
+        from gym_video v
+        left join sys_user u on v.author_id = u.user_id
+    </sql>
+
+    <select id="selectVideoList" parameterType="GymVideo" resultMap="GymVideoResult">
+        <include refid="selectVideoVo"/>
+        <where>  
+            <if test="title != null and title != ''"> and v.title like concat('%', #{title}, '%')</if>
+            <if test="category != null and category != ''"> and v.category = #{category}</if>
+            <if test="status != null"> and v.status = #{status}</if>
+            <if test="authorId != null"> and v.author_id = #{authorId}</if>
+        </where>
+        order by create_time desc
+    </select>
+    
+    <update id="increaseViews" parameterType="Long">
+        update gym_video set views = views + 1 where video_id = #{videoId}
+    </update>
+
+    <insert id="insert" parameterType="GymVideo" useGeneratedKeys="true" keyProperty="videoId">
+        insert into gym_video
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">title,</if>
+            <if test="description != null">description,</if>
+            <if test="category != null and category != ''">category,</if>
+            <if test="videoUrl != null and videoUrl != ''">video_url,</if>
+            <if test="coverUrl != null">cover_url,</if>
+            <if test="duration != null">duration,</if>
+            <if test="authorId != null">author_id,</if>
+            <if test="authorName != null">author_name,</if>
+            <if test="views != null">views,</if>
+            <if test="status != null">status,</if>
+            <if test="rejectReason != null">reject_reason,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">#{title},</if>
+            <if test="description != null">#{description},</if>
+            <if test="category != null and category != ''">#{category},</if>
+            <if test="videoUrl != null and videoUrl != ''">#{videoUrl},</if>
+            <if test="coverUrl != null">#{coverUrl},</if>
+            <if test="duration != null">#{duration},</if>
+            <if test="authorId != null">#{authorId},</if>
+            <if test="authorName != null">#{authorName},</if>
+            <if test="views != null">#{views},</if>
+            <if test="status != null">#{status},</if>
+            <if test="rejectReason != null">#{rejectReason},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateById">
+        update gym_video
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="et.title != null and et.title != ''">title = #{et.title},</if>
+            <if test="et.description != null">description = #{et.description},</if>
+            <if test="et.category != null and et.category != ''">category = #{et.category},</if>
+            <if test="et.videoUrl != null and et.videoUrl != ''">video_url = #{et.videoUrl},</if>
+            <if test="et.coverUrl != null">cover_url = #{et.coverUrl},</if>
+            <if test="et.duration != null">duration = #{et.duration},</if>
+            <if test="et.authorId != null">author_id = #{et.authorId},</if>
+            <if test="et.authorName != null">author_name = #{et.authorName},</if>
+            <if test="et.views != null">views = #{et.views},</if>
+            <if test="et.status != null">status = #{et.status},</if>
+            <if test="et.rejectReason != null">reject_reason = #{et.rejectReason},</if>
+            <if test="et.createBy != null">create_by = #{et.createBy},</if>
+            <if test="et.createTime != null">create_time = #{et.createTime},</if>
+            <if test="et.updateBy != null">update_by = #{et.updateBy},</if>
+            <if test="et.updateTime != null">update_time = #{et.updateTime},</if>
+        </trim>
+        where video_id = #{et.videoId}
+    </update>
+
+    <select id="selectById" parameterType="Long" resultMap="GymVideoResult">
+        <include refid="selectVideoVo"/>
+        where v.video_id = #{videoId}
+    </select>
+
+    <delete id="deleteById" parameterType="Long">
+        delete from gym_video where video_id = #{videoId}
+    </delete>
+
+</mapper>

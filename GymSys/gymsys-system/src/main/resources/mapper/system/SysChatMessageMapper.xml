@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gymsys.system.mapper.SysChatMessageMapper">
+
+    <resultMap type="com.gymsys.system.domain.SysChatMessage" id="SysChatMessageResult">
+        <result property="id"    column="id"    />
+        <result property="memoryId"    column="memory_id"    />
+        <result property="content"    column="content"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectSysChatMessageVo">
+        select id, memory_id, content, create_time, update_time from sys_chat_message
+    </sql>
+
+</mapper>

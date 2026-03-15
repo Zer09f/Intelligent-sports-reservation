@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gymsys.system.mapper.GymTimeSlotMapper">
+
+    <resultMap type="com.gymsys.system.domain.GymTimeSlot" id="GymTimeSlotResult">
+        <id     property="slotId"      column="slot_id"       />
+        <result property="courtId"     column="court_id"      />
+        <result property="slotDate"    column="slot_date"     />
+        <result property="startTime"   column="start_time"    />
+        <result property="endTime"     column="end_time"      />
+        <result property="price"       column="price"         />
+        <result property="status"      column="status"        />
+        <result property="lockVersion" column="lock_version"  />
+        <result property="lockTime"    column="lock_time"     />
+        <result property="createTime"  column="create_time"   />
+        <result property="updateTime"  column="update_time"   />
+        <result property="venueId"     column="venue_id"      />
+        <result property="venueName"   column="venue_name"    />
+        <result property="courtName"   column="court_name"    />
+    </resultMap>
+
+    <sql id="selectTimeSlotVo">
+        select ts.slot_id, ts.court_id, ts.slot_date, ts.start_time, ts.end_time, ts.price, ts.status, 
+               ts.lock_version, ts.lock_time, ts.create_time, ts.update_time,
+               c.court_name, v.venue_id, v.venue_name
+        from gym_time_slot ts
+        left join gym_court c on ts.court_id = c.court_id
+        left join gym_venue v on c.venue_id = v.venue_id
+    </sql>
+
+    <select id="selectTimeSlotList" parameterType="com.gymsys.system.domain.GymTimeSlot" resultMap="GymTimeSlotResult">
+        <include refid="selectTimeSlotVo"/>
+        <where>
+            <if test="venueId != null"> AND v.venue_id = #{venueId}</if>
+            <if test="courtId != null"> AND ts.court_id = #{courtId}</if>
+            <if test="slotDate != null"> AND ts.slot_date = #{slotDate}</if>
+            <if test="status != null"> AND ts.status = #{status}</if>
+        </where>
+    </select>
+
+    <insert id="insertTimeSlot" parameterType="com.gymsys.system.domain.GymTimeSlot" useGeneratedKeys="true" keyProperty="slotId">
+        insert into gym_time_slot (
+            court_id, slot_date, start_time, end_time, price, status, create_time, update_time
+        ) values (
+            #{courtId}, #{slotDate}, #{startTime}, #{endTime}, #{price}, #{status}, sysdate(), sysdate()
+        )
+    </insert>
+
+    <update id="updateTimeSlotStatus">
+        update gym_time_slot set status = #{status}, update_time = sysdate() where slot_id = #{slotId}
+    </update>
+
+    <select id="selectTimeSlotById" parameterType="Long" resultMap="GymTimeSlotResult">
+        <include refid="selectTimeSlotVo"/>
+        where ts.slot_id = #{slotId}
+    </select>
+
+    <update id="updateTimeSlot" parameterType="com.gymsys.system.domain.GymTimeSlot">
+        update gym_time_slot
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="courtId != null">court_id = #{courtId},</if>
+            <if test="slotDate != null">slot_date = #{slotDate},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where slot_id = #{slotId}
+    </update>
+
+    <delete id="deleteTimeSlotById" parameterType="Long">
+        delete from gym_time_slot where slot_id = #{slotId}
+    </delete>
+
+    <delete id="deleteTimeSlotByIds" parameterType="String">
+        delete from gym_time_slot where slot_id in 
+        <foreach item="slotId" collection="array" open="(" separator="," close=")">
+            #{slotId}
+        </foreach>
+    </delete>
+
+    <select id="selectTimeSlotByCourtAndDate" resultMap="GymTimeSlotResult">
+        <include refid="selectTimeSlotVo"/>
+        where ts.court_id = #{courtId} and ts.slot_date = #{slotDate}
+        order by start_time asc
+    </select>
+
+    <select id="countConflictSlots" resultType="int">
+        select count(*) from gym_time_slot
+        where court_id = #{courtId}
+          and slot_date = #{slotDate}
+          and (
+              (start_time &gt;= #{startTime} and start_time &lt; #{endTime})
+              OR (end_time &gt; #{startTime} and end_time &lt;= #{endTime})
+              OR (start_time &lt;= #{startTime} and end_time &gt;= #{endTime})
+          )
+          and status != 0
+    </select>
+</mapper>

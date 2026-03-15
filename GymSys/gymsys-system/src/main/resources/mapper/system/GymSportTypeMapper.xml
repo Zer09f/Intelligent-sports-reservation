@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gymsys.system.mapper.GymSportTypeMapper">
+
+    <resultMap type="com.gymsys.system.domain.GymSportType" id="GymSportTypeResult">
+        <id     property="sportTypeId"      column="sport_type_id"      />
+        <result property="typeName"         column="type_name"         />
+        <result property="icon"             column="icon"              />
+        <result property="sortOrder"        column="sort_order"        />
+        <result property="remark"           column="remark"            />
+        <result property="status"           column="status"            />
+        <result property="createBy"         column="create_by"         />
+        <result property="createTime"       column="create_time"       />
+        <result property="updateBy"         column="update_by"         />
+        <result property="updateTime"       column="update_time"       />
+    </resultMap>
+
+    <sql id="selectSportTypeVo">
+        select sport_type_id, type_name, icon, sort_order, remark, status, create_by, create_time, update_by, update_time
+        from gym_sport_type
+    </sql>
+
+    <select id="selectSportTypeList" parameterType="com.gymsys.system.domain.GymSportType" resultMap="GymSportTypeResult">
+        <include refid="selectSportTypeVo"/>
+        <where>
+            <if test="typeName != null and typeName != ''">
+                AND type_name like concat('%', #{typeName}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectSportTypeById" parameterType="Long" resultMap="GymSportTypeResult">
+        <include refid="selectSportTypeVo"/>
+        where sport_type_id = #{sportTypeId}
+    </select>
+
+    <insert id="insertSportType" parameterType="com.gymsys.system.domain.GymSportType" useGeneratedKeys="true" keyProperty="sportTypeId">
+        insert into gym_sport_type(
+            <if test="typeName != null and typeName != ''">type_name,</if>
+            <if test="icon != null and icon != ''">icon,</if>
+            <if test="sortOrder != null">sort_order,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="typeName != null and typeName != ''">#{typeName},</if>
+            <if test="icon != null and icon != ''">#{icon},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <update id="updateSportType" parameterType="com.gymsys.system.domain.GymSportType">
+        update gym_sport_type
+        <set>
+            <if test="typeName != null and typeName != ''">type_name = #{typeName},</if>
+            <if test="icon != null and icon != ''">icon = #{icon},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="remark != null and remark != ''">remark = #{remark},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where sport_type_id = #{sportTypeId}
+    </update>
+
+    <delete id="deleteSportTypeById" parameterType="Long">
+        delete from gym_sport_type where sport_type_id = #{sportTypeId}
+    </delete>
+
+    <delete id="deleteSportTypeByIds" parameterType="Long">
+        delete from gym_sport_type where sport_type_id in
+        <foreach item="sportTypeId" collection="array" open="(" separator="," close=")">
+            #{sportTypeId}
+        </foreach>
+    </delete>
+
+</mapper>

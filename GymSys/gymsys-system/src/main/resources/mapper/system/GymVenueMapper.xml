@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gymsys.system.mapper.GymVenueMapper">
+
+    <resultMap type="com.gymsys.system.domain.GymVenue" id="GymVenueDetailResult">
+        <id     property="venueId"          column="venue_id"           />
+        <result property="venueName"        column="venue_name"         />
+        <result property="venueType"        column="venue_type"         />
+        <result property="sportTypeId"      column="sport_type_id"      />
+        <result property="address"          column="address"            />
+        <result property="coordinate"       column="coordinate"         />
+        <result property="phone"            column="phone"              />
+        <result property="intro"            column="intro"              />
+        <result property="images"           column="images"             />
+        <result property="openTime"         column="open_time"          />
+        <result property="closeTime"        column="close_time"         />
+        <result property="tags"             column="tags"               />
+        <result property="facilities"       column="facilities"         />
+        <result property="bookingRule"      column="booking_rule"       />
+        <result property="cancelPolicy"     column="cancel_policy"      />
+        <result property="reschedulePolicy" column="reschedule_policy"  />
+        <result property="status"           column="status"             />
+        <result property="delFlag"          column="del_flag"           />
+        <result property="createBy"         column="create_by"          />
+        <result property="createTime"       column="create_time"        />
+        <result property="updateBy"         column="update_by"          />
+        <result property="updateTime"       column="update_time"        />
+        <result property="courtCount"       column="court_count"        />
+        <result property="minPrice"         column="min_price"          />
+        <result property="avgRating"        column="avg_rating"         />
+        <result property="sportTypeName"    column="sport_type_name"    />
+    </resultMap>
+
+    <sql id="selectVenueWithStats">
+        select v.*,
+               st.type_name as sport_type_name,
+               (select count(1) from gym_court c where c.venue_id = v.venue_id and c.del_flag = '0') as court_count,
+               (select min(c.price_default) from gym_court c where c.venue_id = v.venue_id and c.del_flag = '0') as min_price,
+               (select round(avg(r.rating), 1) from gym_review r where r.venue_id = v.venue_id and r.status = '0') as avg_rating
+        from gym_venue v
+        left join gym_sport_type st on v.sport_type_id = st.sport_type_id
+    </sql>
+
+    <!-- 带聚合的场馆列表 -->
+    <select id="selectVenueListWithStats" parameterType="com.gymsys.system.domain.GymVenue" resultMap="GymVenueDetailResult">
+        <include refid="selectVenueWithStats"/>
+        where v.del_flag = '0'
+        <if test="venueName != null and venueName != ''">
+            AND v.venue_name like concat('%', #{venueName}, '%')
+        </if>
+        <if test="venueType != null">
+            AND v.venue_type = #{venueType}
+        </if>
+        <if test="status != null and status != ''">
+            AND v.status = #{status}
+        </if>
+        <if test="address != null and address != ''">
+            AND v.address like concat('%', #{address}, '%')
+        </if>
+        <if test="sportTypeId != null">
+            AND v.sport_type_id = #{sportTypeId}
+        </if>
+        order by v.create_time desc
+    </select>
+
+    <!-- 按预约次数倒序查询热门场馆 -->
+    <select id="selectHotVenuesByBookingCount" resultMap="GymVenueDetailResult">
+        SELECT
+            v.venue_id, v.venue_name, v.venue_type, v.address, v.phone, v.images, v.status,
+            st.type_name as sport_type_name,
+            (SELECT COUNT(*) FROM gym_booking b WHERE b.venue_id = v.venue_id AND b.status IN (1, 2)) AS booking_count,
+            (SELECT COUNT(*) FROM gym_court c WHERE c.venue_id = v.venue_id AND c.del_flag = '0') as court_count,
+            (SELECT MIN(c.price_default) FROM gym_court c WHERE c.venue_id = v.venue_id AND c.del_flag = '0') as min_price,
+            (SELECT ROUND(AVG(r.rating), 1) FROM gym_review r WHERE r.venue_id = v.venue_id AND r.status = '0') as avg_rating
+        FROM
+            gym_venue v
+            LEFT JOIN gym_sport_type st ON v.sport_type_id = st.sport_type_id
+        WHERE
+            v.del_flag = '0' AND v.status = '0'
+        ORDER BY
+            booking_count DESC, v.create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 带聚合的场馆详情 -->
+    <select id="selectVenueDetailById" parameterType="Long" resultMap="GymVenueDetailResult">
+        <include refid="selectVenueWithStats"/>
+        where v.venue_id = #{venueId} and v.del_flag = '0'
+    </select>
+
+    <!-- 根据场馆ID查询基础信息 -->
+    <select id="selectVenueById" parameterType="Long" resultMap="GymVenueDetailResult">
+        <include refid="selectVenueWithStats"/>
+        where v.venue_id = #{venueId}
+    </select>
+
+    <insert id="insertVenue" parameterType="com.gymsys.system.domain.GymVenue" useGeneratedKeys="true" keyProperty="venueId">
+        insert into gym_venue (
+            venue_name, venue_type, sport_type_id, address, coordinate, phone, intro, images,
+            open_time, close_time, tags, facilities, booking_rule, cancel_policy,
+            reschedule_policy, status, del_flag, create_by, create_time
+        ) values (
+            #{venueName}, #{venueType}, #{sportTypeId}, #{address}, #{coordinate}, #{phone}, #{intro}, #{images},
+            #{openTime}, #{closeTime}, #{tags}, #{facilities}, #{bookingRule}, #{cancelPolicy},
+            #{reschedulePolicy}, #{status}, '0', #{createBy}, sysdate()
+        )
+    </insert>
+
+    <!-- 修改场馆 -->
+    <update id="updateVenue" parameterType="com.gymsys.system.domain.GymVenue">
+        update gym_venue
+        <set>
+            <if test="venueName != null and venueName != ''">venue_name = #{venueName},</if>
+            <if test="venueType != null">venue_type = #{venueType},</if>
+            <if test="sportTypeId != null">sport_type_id = #{sportTypeId},</if>
+            <if test="address != null">address = #{address},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="intro != null">intro = #{intro},</if>
+            <if test="images != null">images = #{images},</if>
+            <if test="openTime != null">open_time = #{openTime},</if>
+            <if test="closeTime != null">close_time = #{closeTime},</if>
+            <if test="tags != null">tags = #{tags},</if>
+            <if test="facilities != null">facilities = #{facilities},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where venue_id = #{venueId}
+    </update>
+
+    <!-- 逻辑删除场馆 -->
+    <update id="deleteVenueByIds">
+        update gym_venue set del_flag = '2' where venue_id in
+        <foreach item="venueId" collection="array" open="(" separator="," close=")">
+            #{venueId}
+        </foreach>
+    </update>
+
+</mapper>
